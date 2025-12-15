@@ -1,0 +1,156 @@
+package ru.practicum.tests;
+
+import io.qameta.allure.junit4.DisplayName;
+import io.restassured.RestAssured;
+import io.restassured.filter.log.RequestLoggingFilter;
+import io.restassured.filter.log.ResponseLoggingFilter;
+import io.restassured.response.Response;
+import org.apache.commons.lang3.RandomStringUtils;
+import org.example.models.Courier;
+import org.example.steps.CourierSteps;
+import org.junit.After;
+import org.junit.Before;
+import org.junit.Test;
+import static org.apache.http.HttpStatus.*;
+import static org.hamcrest.CoreMatchers.is;
+import static org.hamcrest.CoreMatchers.notNullValue;
+
+public class CourierLoginTests extends BaseTest {
+
+    private Courier courier;
+    private CourierSteps courierSteps = new CourierSteps();
+
+    @Before
+    public void setUp() {
+        RestAssured.filters(new RequestLoggingFilter(), new ResponseLoggingFilter());
+        courier = new Courier();
+        courier.withLogin(RandomStringUtils.randomAlphabetic(12))
+                .withPassword(RandomStringUtils.randomAlphanumeric(10))
+                .withFirstName(RandomStringUtils.randomAlphabetic(10));
+        courierSteps.createCourier(courier);
+    }
+
+    @Test
+    @DisplayName("Тест на логин курьера")
+    public void shouldLoginCourierTest() {
+        courierSteps.loginCourier(courier)
+                .statusCode(SC_OK)
+                .body("id", notNullValue());
+
+    }
+
+    @Test
+    @DisplayName("Тест на авторизацию курьера без обязательного поля логин")
+    public void isPossibleToLogInWithoutLogin() {
+        courier.withLogin("");
+        courierSteps.loginCourier(courier)
+                .statusCode(SC_BAD_REQUEST)
+                .body("message", is("Недостаточно данных для входа"));
+    }
+
+    @Test
+    @DisplayName("Тест на авторизацию курьера без обязательного поля пароль")
+    public void isPossibleToLogInWithoutPassword() {
+        courier.withPassword("");
+        courierSteps.loginCourier(courier)
+                .statusCode(SC_BAD_REQUEST)
+                .body("message", is("Недостаточно данных для входа"));
+    }
+
+    @Test
+    @DisplayName("Тест на авторизацию курьера без обязательных полей логина и пароля")
+    public void isPossibleToLogInWithoutPasswordAndLogin() {
+        courier.withLogin("");
+        courier.withPassword("");
+        courierSteps.loginCourier(courier)
+                .statusCode(SC_BAD_REQUEST)
+                .body("message", is("Недостаточно данных для входа"));
+    }
+
+    @Test
+    @DisplayName("Тест на авторизацию курьера с неверным логином")
+    public void isPossibleLogInWithIncorrectLogin() {
+        courier.withLogin("wrongLogin");
+        courierSteps.loginCourier(courier)
+                .statusCode(SC_NOT_FOUND)
+                .body("message", is("Учетная запись не найдена"));
+    }
+
+    @Test
+    @DisplayName("Тест на авторизацию курьера с неверным паролем")
+    public void isPossibleLogInWithIncorrectPassword() {
+        courier.withPassword("wrongPassword");
+        courierSteps.loginCourier(courier)
+                .statusCode(SC_NOT_FOUND)
+                .body("message", is("Учетная запись не найдена"));
+    }
+
+    @Test
+    @DisplayName("Тест на авторизацию курьера с неверными логином и паролем")
+    public void isPossibleLogInWithIncorrectPasswordAndLogin() {
+        courier.withLogin("wrongLogin");
+        courier.withPassword("wrongPassword");
+        courierSteps.loginCourier(courier)
+                .statusCode(SC_NOT_FOUND)
+                .body("message", is("Учетная запись не найдена"));
+    }
+
+    @Test
+    @DisplayName("Тест на возвращение ошибки, при попытке авторизации с отсутствующим полем логин")
+    public void isPossibleLogInWithLoginNull() {
+        courier.withLogin(null);
+        courierSteps.loginCourier(courier)
+                .statusCode(SC_BAD_REQUEST)
+                .body("message", is("Недостаточно данных для входа"));
+    }
+
+    @Test
+    @DisplayName("Тест на возвращение ошибки, при попытке авторизации с отсутствующим полем пароль")
+    public void isPossibleLogInWithPasswordNull() {
+        courier.withPassword(null);
+        courierSteps.loginCourier(courier)
+                .statusCode(SC_BAD_REQUEST)
+                .body("message", is("Недостаточно данных для входа"));
+    }
+
+    @Test
+    @DisplayName("Тест на возвращение ошибки, при попытке авторизации с отсутствующими полями логин и пароль")
+    public void isPossibleLogInWithPasswordAndLoginNull() {
+        courier.withLogin(null);
+        courier.withPassword(null);
+        courierSteps.loginCourier(courier)
+                .statusCode(SC_BAD_REQUEST)
+                .body("message", is("Недостаточно данных для входа"));
+    }
+
+    @Test //Для этого теста не нужно создавать курьера, релевантно ли выносить шаг создание курьера в Бефор?
+    @DisplayName("Тест для авторизации с несуществующим логином")
+    public void isPossibleLogInWithNonExistentLogin () {
+        courier.withLogin("NonExistentLogin");
+        courierSteps.loginCourier(courier)
+                .statusCode(SC_NOT_FOUND)
+                .body("message", is("Учетная запись не найдена"));
+    }
+
+    @After
+    public void tearDown() {
+
+        if (courier == null ||
+                courier.getLogin() == null ||
+                courier.getLogin().isEmpty() ||
+                courier.getPassword() == null) {
+            return;
+        }
+
+        try {
+            Response loginResponse = courierSteps.loginCourier(courier).extract().response();
+            if (loginResponse.statusCode() == 200) {
+                Integer id = loginResponse.jsonPath().getInt("id");
+                if (id != null) {
+                    courierSteps.deleteCourier(id);
+                }
+            }
+        } catch (Exception ignored) {
+        }
+    }
+}
