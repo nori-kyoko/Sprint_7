@@ -12,7 +12,7 @@ import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.junit.runners.Parameterized;
-
+import static org.apache.http.HttpStatus.*;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.Arrays;
@@ -58,17 +58,17 @@ public class OrderTests extends BaseTest {
                 .withColor(colorOption);
     }
 
-    public OrderTests(String[] colorOption) {
+    public OrderTests(String[] colorOption, String displayName) {
         this.colorOption = colorOption;
     }
 
-    @Parameterized.Parameters
+    @Parameterized.Parameters(name = "Цвет: {1}")
     public static Collection<Object[]> getColorOptions() {
         return Arrays.asList(new Object[][] {
-                { new String[]{"BLACK"} },
-                { new String[]{"GREY"} },
-                { new String[]{"BLACK", "GREY"} },
-                { null }
+                { new String[]{"BLACK"}, "Черный" },
+                { new String[]{"GREY"}, "Серый" },
+                { new String[]{"BLACK", "GREY"}, "Черный и серый" },
+                { null, "Без цвета" }
         });
     }
 
@@ -76,12 +76,11 @@ public class OrderTests extends BaseTest {
     @DisplayName("Проверка создания заказа с разными вариантами цвета")
     public void shouldCreateOrderWithDifferentColorOptions() {
         this.track = orderSteps.createOrder(order)
-                .statusCode(201)
+                .statusCode(SC_CREATED)
                 .body("track", notNullValue())
                 .extract().path("track");
     }
 
-    //проба
     @After
     public void tearDown() {
         if (track == null) {

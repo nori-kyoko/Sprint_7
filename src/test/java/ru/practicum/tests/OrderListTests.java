@@ -16,6 +16,7 @@ import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.Random;
 
+import static org.apache.http.HttpStatus.*;
 import static org.hamcrest.Matchers.greaterThan;
 import static org.hamcrest.core.IsNull.notNullValue;
 
@@ -59,7 +60,7 @@ public class OrderListTests extends BaseTest {
         this.track = orderSteps.createOrder(order)
                 .extract().path("track");;
         orderSteps.getOrdersList()
-                .statusCode(200)
+                .statusCode(SC_OK)
                 .body("orders", notNullValue())
                 .body("orders.size()", greaterThan(0));
     }

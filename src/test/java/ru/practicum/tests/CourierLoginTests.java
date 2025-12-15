@@ -11,11 +11,11 @@ import org.example.steps.CourierSteps;
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
-
+import static org.apache.http.HttpStatus.*;
 import static org.hamcrest.CoreMatchers.is;
 import static org.hamcrest.CoreMatchers.notNullValue;
 
-public class CourierTests extends BaseTest {
+public class CourierLoginTests extends BaseTest {
 
     private Courier courier;
     private CourierSteps courierSteps = new CourierSteps();
@@ -30,49 +30,13 @@ public class CourierTests extends BaseTest {
     }
 
     @Test
-    @DisplayName("Тест на создание курьера")
-    public void shouldCreateCourier() {
-        courierSteps.createCourier(courier)
-                .statusCode(201)
-                .body("ok", is(true));
-
-    }
-
-    @Test
     @DisplayName("Тест на логин курьера")
     public void shouldLoginCourierTest() {
         courierSteps.createCourier(courier);
         courierSteps.loginCourier(courier)
-                .statusCode(200)
+                .statusCode(SC_OK)
                 .body("id", notNullValue());
 
-    }
-
-    @Test
-    @DisplayName("Тест на создание курьеров с одинаковыми данными")
-    public void isPossibleToCreateIdenticalCouriers() {
-        courierSteps.createCourier(courier);
-        courierSteps.createCourier(courier)
-                .statusCode(409)
-                .body("message", is("Этот логин уже используется. Попробуйте другой."));
-    }
-
-    @Test
-    @DisplayName("Тест на создание курьера без обязательного поля логин")
-    public void isPossibleToCreateCourierWithoutLogin() {
-        courier.withLogin("");
-        courierSteps.createCourier(courier)
-                .statusCode(400)
-                .body("message", is("Недостаточно данных для создания учетной записи"));
-    }
-
-    @Test
-    @DisplayName("Тест на создание курьера без обязательного поля пароль")
-    public void isPossibleToCreateCourierWithoutPassword() {
-        courier.withPassword("");
-        courierSteps.createCourier(courier)
-                .statusCode(400)
-                .body("message", is("Недостаточно данных для создания учетной записи"));
     }
 
     @Test
@@ -81,7 +45,7 @@ public class CourierTests extends BaseTest {
         courierSteps.createCourier(courier);
         courier.withLogin("");
         courierSteps.loginCourier(courier)
-                .statusCode(400)
+                .statusCode(SC_BAD_REQUEST)
                 .body("message", is("Недостаточно данных для входа"));
     }
 
@@ -91,7 +55,7 @@ public class CourierTests extends BaseTest {
         courierSteps.createCourier(courier);
         courier.withPassword("");
         courierSteps.loginCourier(courier)
-                .statusCode(400)
+                .statusCode(SC_BAD_REQUEST)
                 .body("message", is("Недостаточно данных для входа"));
     }
 
@@ -102,7 +66,7 @@ public class CourierTests extends BaseTest {
         courier.withLogin("");
         courier.withPassword("");
         courierSteps.loginCourier(courier)
-                .statusCode(400)
+                .statusCode(SC_BAD_REQUEST)
                 .body("message", is("Недостаточно данных для входа"));
     }
 
@@ -112,7 +76,7 @@ public class CourierTests extends BaseTest {
         courierSteps.createCourier(courier);
         courier.withLogin("wrongLogin");
         courierSteps.loginCourier(courier)
-                .statusCode(404)
+                .statusCode(SC_NOT_FOUND)
                 .body("message", is("Учетная запись не найдена"));
     }
 
@@ -122,7 +86,7 @@ public class CourierTests extends BaseTest {
         courierSteps.createCourier(courier);
         courier.withPassword("wrongPassword");
         courierSteps.loginCourier(courier)
-                .statusCode(404)
+                .statusCode(SC_NOT_FOUND)
                 .body("message", is("Учетная запись не найдена"));
     }
 
@@ -133,7 +97,7 @@ public class CourierTests extends BaseTest {
         courier.withLogin("wrongLogin");
         courier.withPassword("wrongPassword");
         courierSteps.loginCourier(courier)
-                .statusCode(404)
+                .statusCode(SC_NOT_FOUND)
                 .body("message", is("Учетная запись не найдена"));
     }
 
@@ -143,22 +107,20 @@ public class CourierTests extends BaseTest {
         courierSteps.createCourier(courier);
         courier.withLogin(null);
         courierSteps.loginCourier(courier)
-                .statusCode(400)
+                .statusCode(SC_BAD_REQUEST)
                 .body("message", is("Недостаточно данных для входа"));
     }
 
-    //Сомнительный код, падает 504
     @Test
     @DisplayName("Тест на возвращение ошибки, при попытке авторизации с отсутствующим полем пароль")
     public void isPossibleLogInWithPasswordNull() {
         courierSteps.createCourier(courier);
         courier.withPassword(null);
         courierSteps.loginCourier(courier)
-                .statusCode(400)
+                .statusCode(SC_BAD_REQUEST)
                 .body("message", is("Недостаточно данных для входа"));
     }
 
-    //Сомнительный код, падает 504
     @Test
     @DisplayName("Тест на возвращение ошибки, при попытке авторизации с отсутствующими полями логин и пароль")
     public void isPossibleLogInWithPasswordAndLoginNull() {
@@ -166,7 +128,7 @@ public class CourierTests extends BaseTest {
         courier.withLogin(null);
         courier.withPassword(null);
         courierSteps.loginCourier(courier)
-                .statusCode(400)
+                .statusCode(SC_BAD_REQUEST)
                 .body("message", is("Недостаточно данных для входа"));
     }
 
@@ -175,7 +137,7 @@ public class CourierTests extends BaseTest {
     public void isPossibleLogInWithNonExistentLogin () {
         courier.withLogin("NonExistentLogin");
         courierSteps.loginCourier(courier)
-                .statusCode(404)
+                .statusCode(SC_NOT_FOUND)
                 .body("message", is("Учетная запись не найдена"));
     }
 
@@ -200,6 +162,4 @@ public class CourierTests extends BaseTest {
         } catch (Exception ignored) {
         }
     }
-
 }
-
